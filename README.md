@@ -534,6 +534,42 @@ Confirmed existing protections remained intact:
 - Backend tests, frontend regression tests, and frontend production build passed.
 - This activity demonstrates post-fix verification in the software development lifecycle.
 
+### Code0 Activity 5 — Test Writer
+
+Code0 Test Writer reviewed the existing backend and frontend regression suites and expanded test coverage for previously untested edge cases and ownership paths (commit `42ae316`, pushed to `main`).
+
+#### Test Coverage Improvements
+- **Backend**:
+  - Empty dashboard statistics and zero-task distributions
+  - Malformed project and task IDs
+  - Invalid task status and priority filters
+  - Missing project reference during task creation
+  - Task reassignment between projects owned by the same user
+  - Rejection of reassignment to another user's project
+  - Verification that a task remains unchanged after a rejected reassignment
+- **Frontend**:
+  - Handling `403 Forbidden` responses without clearing the session
+  - Handling network errors without clearing the session
+  - API error message precedence and fallback handling
+  - Deterministic date-only input formatting
+  - Invalid date formatting behavior
+
+#### Files Changed
+- Added `backend/tests/coverage.test.js`
+- Extended `frontend/tests/regressions.test.js`
+- Updated `frontend/package.json` with a frontend test script: `node --test tests/*.test.js`
+
+#### Verified Results
+- **Backend tests**: 31 passed, 0 failed
+- **Frontend tests**: 3 passed, 0 failed
+- **Frontend production build**: Successful
+- **Git commit**: `42ae316` — `test: expand backend and frontend regression coverage` (pushed to `main`)
+
+#### Limitations
+- These tests do not provide full React DOM or browser-based component automation.
+- Actual Axios interceptor behavior in a live browser session is not fully verified by these regression tests.
+- Manual end-to-end testing in a running browser remains a useful additional validation step.
+
 ---
 
 ## Security
