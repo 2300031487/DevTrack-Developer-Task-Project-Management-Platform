@@ -458,6 +458,82 @@ CodeZero Bug Hunter and PR Reviewer identified three reproducible edge cases. Ea
   - `frontend` `npm audit --omit=dev`: **0 vulnerabilities** (exit status `0`).
 - **Relevant files or evidence**: `backend/tests/api.test.js`, `backend/tests/validateJwtSecret.test.js`.
 
+### Code0 Activity 4 — Bug Hunter Post-Fix Revalidation
+
+Following the lifecycle of **Initial Bug Discovery -> Implementation of Fixes -> Regression Testing -> Independent Post-Fix Revalidation**, a read-only Code0 Bug Hunter analysis was performed on commit `6ad0f1d` after all three defects were fixed and regression tests were added.
+
+#### Revalidation Objective & Scope Inspected
+- **Objective**: Independently verify that all three previously reported defects are resolved, regression coverage is effective, and existing security and authorization controls remain intact without introducing new defects.
+- **Scope Inspected**:
+  - Password update flow and Axios session handling (`backend/controllers/authController.js`, `frontend/src/services/api.js`)
+  - UTC date helpers and overdue calculations (`backend/utils/validators.js`, `backend/controllers/dashboardController.js`, `frontend/src/utils/formatters.js`)
+  - Strict calendar date parsing (`backend/utils/validators.js`)
+  - Dashboard and task APIs (`backend/controllers/dashboardController.js`, `backend/controllers/taskController.js`)
+  - Backend and frontend regression tests (`backend/tests/regressions.test.js`, `frontend/tests/regressions.test.js`)
+  - JWT validation, ownership checks, Helmet, password length, protected routes, and current Git working-tree state
+
+#### Post-Fix Bug Verification
+1. **Bug 1 — Wrong Current Password Caused Unexpected Logout**
+   - **Original Defect**: An incorrect current password during a password update returned HTTP `401`, causing the frontend Axios interceptor to clear the user's session unexpectedly.
+   - **Fix Verification**:
+     - Incorrect current password now returns HTTP `400`.
+     - `shouldClearSessionOnError()` handles frontend session-clearing behavior.
+     - Genuine unauthorized or expired authentication continues to return HTTP `401`.
+     - Regression tests verify incorrect-password handling, session preservation, successful password change, and invalid JWT behavior.
+   - **Result**: **Verified Fixed.**
+
+2. **Bug 2 — Timezone-Dependent Task Overdue Status**
+   - **Original Defect**: Date-only task due dates could be interpreted differently depending on the timezone, causing incorrect overdue classification.
+   - **Fix Verification**:
+     - Backend date helpers use UTC date keys and UTC midnight.
+     - Dashboard overdue calculations use the UTC start-of-day boundary.
+     - Frontend date formatting and overdue classification use UTC.
+     - Regression tests verify consistency under `UTC` and `America/New_York`, including today, yesterday, tomorrow, completed tasks, and dashboard overdue counts.
+   - **Result**: **Verified Fixed.**
+
+3. **Bug 3 — Invalid Calendar Dates Accepted or Normalized**
+   - **Original Defect**: Impossible dates such as `2026-02-30` could be normalized rather than rejected.
+   - **Fix Verification**:
+     - Strict calendar validation exists for supported date-only and ISO-8601 formats.
+     - UTC calendar round-trip validation rejects impossible dates.
+     - Regression tests cover impossible dates, invalid formats, leap-year rules, and API validation.
+     - **Direct Probe Results**:
+       - `2026-02-30T00:00:00.000Z` rejected.
+       - `2026-04-31T10:20:30Z` rejected.
+       - `2025-02-29T00:00:00Z` rejected.
+       - `2024-02-29T00:00:00Z` accepted.
+   - **Result**: **Verified Fixed.**
+
+#### Regression Testing Results
+- **Backend test suite**: 28 passed, 0 failed.
+- **Frontend regression tests**: 2 passed, 0 failed.
+- **Frontend production build**: Successful.
+- **Direct date validation probes**: Impossible dates rejected, valid leap date accepted.
+- **Coverage**: Password update behavior, JWT validation, timezone consistency, dashboard overdue calculations, and strict date parsing (automated unit/integration and build verification; browser automation was not performed for this revalidation).
+
+#### Security and Authorization Verification
+Confirmed existing protections remained intact:
+- Password minimum length of 8 characters.
+- Production JWT secret validation.
+- JWT verification and protected routes.
+- Project and task ownership enforcement.
+- Helmet security configuration.
+- Cross-user authorization regression coverage.
+
+#### Remaining Risks and Limitations
+- JWT remains stored in `localStorage`, which carries risk if same-origin JavaScript is compromised.
+- Browser automation does not cover the live Axios interceptor logout event.
+- Existing production dependency advisories may remain outside the scope of this revalidation.
+- ISO timestamp timezone-offset handling could warrant additional testing if user-facing timestamp inputs are introduced.
+- Project deletion consistency remains a separate code-quality concern.
+
+#### Final Assessment
+- All three previously identified bugs were verified fixed.
+- Existing security and authorization behavior remained intact.
+- No new reproducible defect was found during the read-only revalidation.
+- Backend tests, frontend regression tests, and frontend production build passed.
+- This activity demonstrates post-fix verification in the software development lifecycle.
+
 ---
 
 ## Security
