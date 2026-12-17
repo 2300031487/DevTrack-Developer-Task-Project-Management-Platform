@@ -3,12 +3,15 @@ dotenv.config();
 
 const app = require('./app');
 const connectDB = require('./config/db');
+const validateJwtSecret = require('./utils/validateJwtSecret');
 
 const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
-  if (!process.env.JWT_SECRET) {
-    console.error('Fatal error: JWT_SECRET environment variable is required.');
+  try {
+    validateJwtSecret(process.env.JWT_SECRET);
+  } catch (error) {
+    console.error(`Fatal error: ${error.message}`);
     process.exit(1);
   }
 

@@ -45,6 +45,8 @@ describe('DevTrack REST API End-to-End Tests', () => {
     const res = await request(app).get('/api/health');
     assert.equal(res.status, 200);
     assert.equal(res.body.success, true);
+    assert.match(res.headers['content-security-policy'], /default-src 'self'/);
+    assert.doesNotMatch(res.headers['content-security-policy'], /upgrade-insecure-requests/);
   });
 
   it('1. POST /api/auth/register should register a new user and return JWT', async () => {
@@ -75,7 +77,7 @@ describe('DevTrack REST API End-to-End Tests', () => {
     const invalidRes = await request(app).post('/api/auth/register').send({
       name: 'A',
       email: 'not-an-email',
-      password: '123',
+      password: '1234567',
     });
     assert.equal(invalidRes.status, 400);
     assert.equal(invalidRes.body.success, false);

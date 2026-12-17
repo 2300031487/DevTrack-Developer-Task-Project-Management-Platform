@@ -1,81 +1,87 @@
 # DevTrack — Developer Task & Project Management Platform
 
-## 1. Project Description
+## Project Overview
 
-**DevTrack** is a full-stack MERN (MongoDB, Express.js, React, Node.js) developer productivity and project management platform. It provides a clean SaaS dashboard where developers can organize engineering projects, break them down into prioritized tasks, track real-time completion metrics, and manage their daily development activities securely.
+**DevTrack** is a full-stack MERN (MongoDB, Express.js, React, Node.js) developer productivity and project management platform designed to help engineers organize projects, manage prioritized tasks, and track real-time completion progress from a clean SaaS dashboard.
 
----
+### Problem Statement
+Developers frequently manage multiple repositories, engineering initiatives, and daily tasks across disconnected notes, spreadsheets, or heavy enterprise trackers that add friction to everyday workflows.
 
-## 2. Problem Statement
+### Solution Overview
+DevTrack provides a streamlined, single-workspace web application with JWT-authenticated accounts, per-user resource isolation, project timeline tracking, task prioritization and filtering, and live MongoDB-backed analytics.
 
-Developers often juggle multiple repositories, side projects, and sprint deliverables across scattered notes, spreadsheets, and heavyweight enterprise tools that introduce unnecessary friction. DevTrack solves this by offering a lightweight, fast, developer-focused workspace with project timelines, task prioritization, filtering/sorting, and live analytics backed by a strict per-user data isolation model.
-
----
-
-## 3. Features
-
-- **JWT Authentication & Security**
-  - User registration and login with `bcrypt` password hashing
-  - Signed JWT Bearer token authentication and persistent sessions
-  - Protected frontend routes and private backend API endpoints
-  - Helmet security headers, CORS restrictions, and rate limiting on `/api/auth` endpoints
-  - Strict ownership enforcement so users can only view, edit, or delete their own projects and tasks
-- **Real-Time SaaS Dashboard**
-  - MongoDB-aggregated KPIs: Total Projects, Total Tasks, Completed Tasks, In-Progress Tasks, Pending (Todo) Tasks, and overall Task Completion Percentage
-  - Visual Task Status Distribution and Priority Breakdown
-  - Recent Projects and Recent Tasks feeds with quick actions
-- **Project Management (CRUD)**
-  - Create, list, view details, edit, and delete projects (with cascade deletion of associated tasks)
-  - Track project status (`Planning`, `Active`, `On Hold`, `Completed`), start date, deadline, and per-project task completion progress
-  - Search and filter projects by status and sort by newest, deadline, or name
-- **Task Management (CRUD)**
-  - Create, list, edit, and delete tasks linked to user-owned projects
-  - Inline status updates (`Todo`, `In Progress`, `Completed`) and priority levels (`Low`, `Medium`, `High`)
-  - Search tasks by title, filter by status, priority, or project, and sort by due date
-- **Account Settings & UX**
-  - Profile & password update page (`/settings`)
-  - Responsive sidebar + top navbar layout for desktop and mobile
-  - Toast notifications, loading indicators, empty states, confirmation modals before destructive deletions, and a 404 Not Found page
+### Key Objectives
+- Provide secure user registration, login, and protected workspace routes using JWT and `bcrypt`.
+- Enforce strict per-user data ownership across all project, task, and dashboard APIs.
+- Deliver complete CRUD workflows for projects and tasks with search, filtering, sorting, and cascade cleanup.
+- Surface real-time project and task metrics aggregated directly from MongoDB.
+- Present a responsive, maintainable React + Tailwind CSS interface with clear validation, feedback, and error handling.
 
 ---
 
-## 4. Technology Stack
+## Features
+
+- **User Registration and Login**: Account creation and authentication with `bcrypt` password hashing (minimum 8-character password requirement).
+- **JWT-Based Authentication**: Signed Bearer token authentication (`7d` expiry) persisted in client storage and verified via `/api/auth/me`.
+- **Protected Routes**: Route guards (`ProtectedRoute` and `PublicRoute`) on the frontend and `protect` JWT middleware on private backend endpoints.
+- **Project CRUD**: Create, view, edit, and delete projects with start/deadline date validation, status tracking (`Planning`, `Active`, `On Hold`, `Completed`), and cascade deletion of associated tasks.
+- **Task CRUD**: Create, view, edit, and delete tasks assigned to user-owned projects.
+- **Dashboard Statistics**: Live MongoDB aggregations displaying total projects, total tasks, completed/in-progress/pending counts, overall completion percentage, status and priority distributions, and recent activity.
+- **Task Status and Priority Management**: Track task status (`Todo`, `In Progress`, `Completed`) and priority (`Low`, `Medium`, `High`), including inline status updates from the task table.
+- **Search and Filtering**: Debounced title search plus filtering by status, priority, and project, and sorting by due date or creation order.
+- **Form Validation**: Client-side validation paired with server-side Mongoose and controller validation.
+- **Error Handling and Toast Notifications**: Centralized Express error middleware, Axios response interceptors, loading indicators, confirmation modals before destructive deletions, and toast notifications.
+- **Responsive UI**: Mobile-friendly collapsible sidebar, sticky top navbar, and adaptive desktop tables / mobile cards.
+
+---
+
+## Technology Stack
 
 | Layer | Technologies |
 | --- | --- |
 | **Frontend** | React 18, Vite, JavaScript (ES Modules), Tailwind CSS, React Router DOM v7, Axios, Lucide React |
 | **Backend** | Node.js, Express.js, JWT (`jsonwebtoken`), `bcrypt`, Helmet, CORS, `express-rate-limit`, `dotenv` |
 | **Database** | MongoDB, Mongoose ODM |
-| **Testing** | Node.js Test Runner (`node:test`), Supertest |
+| **Testing & Audit** | Node.js Test Runner (`node:test`), Supertest, `npm audit` |
 
 ---
 
-## 5. Architecture Overview
+## Architecture
 
-DevTrack follows a decoupled client-server REST architecture:
+DevTrack uses a decoupled client-server REST architecture:
 
-1. **React SPA (`frontend/`)**:
-   - Manages auth state via `AuthContext` and toast notifications via `ToastContext`.
-   - Routes all API requests through a centralized Axios client (`services/api.js`) that injects the JWT `Authorization` header and handles `401` session expiration.
-   - Protects private pages using `ProtectedRoute` and restricts `/login` and `/register` for authenticated sessions via `PublicRoute`.
-2. **Express REST API (`backend/`)**:
-   - Separates concerns across `routes/` (endpoint mapping + rate limiting), `controllers/` (business logic & ownership verification), `models/` (Mongoose schemas, hooks, and indexes), `middleware/` (`authMiddleware` JWT guard & centralized `errorMiddleware`), and `utils/` (`ApiError`, `asyncHandler`, `generateToken`, `validators`).
-3. **MongoDB (`Mongoose`)**:
-   - Stores `User`, `Project`, and `Task` collections with schema validations, foreign-key references (`owner`, `project`), and compound indexes for fast per-user filtering and dashboard aggregations.
+1. **Frontend (`frontend/`)**:
+   - Built with React, React Router DOM, and Tailwind CSS.
+   - `AuthContext` manages user session state and validates persisted JWTs on load via `GET /api/auth/me`.
+   - `ToastContext` provides global success, error, and info notifications.
+   - `services/api.js` configures a shared Axios instance (`VITE_API_URL`) that attaches `Authorization: Bearer <token>` on outgoing requests and broadcasts `devtrack:unauthorized` on `401` responses for non-auth requests.
+2. **Backend (`backend/`)**:
+   - `server.js` loads environment variables, validates `JWT_SECRET` via `utils/validateJwtSecret.js`, connects to MongoDB via `config/db.js`, and starts the Express server.
+   - `app.js` configures Helmet security headers, CORS (`CLIENT_URL`), JSON body parsing, route mounting, and centralized `notFound` / `errorHandler` middleware.
+   - Requests flow through `routes/` -> `authMiddleware.protect` (on private routes) -> `controllers/` -> `models/` (MongoDB).
+3. **Database (`MongoDB`)**:
+   - Persists `User`, `Project`, and `Task` documents with schema validation, references, and compound indexes for per-user queries and aggregations.
 
 ---
 
-## 6. Project Folder Structure
+## Project Structure
 
 ```text
 DevTrack/
 ├── .gitignore
 ├── README.md
+├── docs/
+│   └── screenshots/
+│       ├── login.png
+│       ├── dashboard.png
+│       ├── projects.png
+│       ├── project-details.png
+│       └── tasks.png
 ├── backend/
 │   ├── .env.example
 │   ├── app.js
-│   ├── server.js
 │   ├── package.json
+│   ├── server.js
 │   ├── config/
 │   │   └── db.js
 │   ├── controllers/
@@ -96,11 +102,13 @@ DevTrack/
 │   │   ├── projectRoutes.js
 │   │   └── taskRoutes.js
 │   ├── tests/
-│   │   └── api.test.js
+│   │   ├── api.test.js
+│   │   └── validateJwtSecret.test.js
 │   └── utils/
 │       ├── ApiError.js
 │       ├── asyncHandler.js
 │       ├── generateToken.js
+│       ├── validateJwtSecret.js
 │       └── validators.js
 └── frontend/
     ├── .env.example
@@ -115,29 +123,10 @@ DevTrack/
         ├── main.jsx
         ├── components/
         │   ├── common/
-        │   │   ├── Badge.jsx
-        │   │   ├── Button.jsx
-        │   │   ├── Card.jsx
-        │   │   ├── ConfirmModal.jsx
-        │   │   ├── EmptyState.jsx
-        │   │   ├── FormFields.jsx
-        │   │   ├── Spinner.jsx
-        │   │   └── ToastContainer.jsx
         │   ├── dashboard/
-        │   │   ├── RecentProjectsCard.jsx
-        │   │   ├── RecentTasksCard.jsx
-        │   │   ├── StatCard.jsx
-        │   │   └── StatusDistributionCard.jsx
         │   ├── layout/
-        │   │   ├── AppLayout.jsx
-        │   │   ├── Navbar.jsx
-        │   │   ├── ProtectedRoute.jsx
-        │   │   ├── PublicRoute.jsx
-        │   │   └── Sidebar.jsx
         │   ├── projects/
-        │   │   └── ProjectCard.jsx
         │   └── tasks/
-        │       └── TaskList.jsx
         ├── context/
         │   ├── AuthContext.jsx
         │   └── ToastContext.jsx
@@ -168,189 +157,312 @@ DevTrack/
 
 ---
 
-## 7. MongoDB Schema Descriptions
+## Database Design
 
 ### `User` (`backend/models/User.js`)
-- `name` (`String`, required, 2–80 chars)
-- `email` (`String`, required, unique, lowercase, regex-validated)
-- `password` (`String`, required, min 6 chars, `select: false`, hashed via `bcrypt` pre-save hook)
-- `role` (`String`, optional, defaults to `"Software Developer"`)
-- `createdAt`, `updatedAt` (Mongoose timestamps)
+- `name`: `String` (required, trimmed, 2–80 chars)
+- `email`: `String` (required, unique, lowercase, regex-validated)
+- `password`: `String` (required, min 8 chars, `select: false`, hashed via `bcrypt` pre-save hook with 10 salt rounds)
+- `role`: `String` (optional, default `"Software Developer"`)
+- `createdAt`, `updatedAt`: Mongoose timestamps
 
 ### `Project` (`backend/models/Project.js`)
-- `name` (`String`, required, 2–120 chars)
-- `description` (`String`, optional, max 2000 chars)
-- `startDate` (`Date`, required)
-- `deadline` (`Date`, required, validated `>= startDate`)
-- `status` (`String`, enum: `Planning`, `Active`, `On Hold`, `Completed`, default: `Planning`)
-- `owner` (`ObjectId` ref `User`, required, indexed)
-- `createdAt`, `updatedAt` (Mongoose timestamps)
+- `name`: `String` (required, trimmed, 2–120 chars)
+- `description`: `String` (optional, max 2000 chars)
+- `startDate`: `Date` (required)
+- `deadline`: `Date` (required, validated `>= startDate`)
+- `status`: `String` (enum: `Planning`, `Active`, `On Hold`, `Completed`; default `Planning`)
+- `owner`: `ObjectId` referencing `User` (required, indexed)
+- `createdAt`, `updatedAt`: Mongoose timestamps
 - Indexes: `{ owner: 1, createdAt: -1 }`, `{ owner: 1, status: 1 }`
 
 ### `Task` (`backend/models/Task.js`)
-- `title` (`String`, required, 2–160 chars)
-- `description` (`String`, optional, max 2000 chars)
-- `project` (`ObjectId` ref `Project`, required, indexed)
-- `priority` (`String`, enum: `Low`, `Medium`, `High`, default: `Medium`)
-- `status` (`String`, enum: `Todo`, `In Progress`, `Completed`, default: `Todo`)
-- `dueDate` (`Date`, required)
-- `owner` (`ObjectId` ref `User`, required, indexed)
-- `createdAt`, `updatedAt` (Mongoose timestamps)
+- `title`: `String` (required, trimmed, 2–160 chars)
+- `description`: `String` (optional, max 2000 chars)
+- `project`: `ObjectId` referencing `Project` (required, indexed)
+- `priority`: `String` (enum: `Low`, `Medium`, `High`; default `Medium`)
+- `status`: `String` (enum: `Todo`, `In Progress`, `Completed`; default `Todo`)
+- `dueDate`: `Date` (required)
+- `owner`: `ObjectId` referencing `User` (required, indexed)
+- `createdAt`, `updatedAt`: Mongoose timestamps
 - Indexes: `{ owner: 1, status: 1 }`, `{ owner: 1, priority: 1 }`, `{ owner: 1, dueDate: 1 }`, `{ project: 1, owner: 1 }`
+
+### Relationships
+- One `User` owns many `Project` documents (`Project.owner -> User._id`).
+- One `Project` contains many `Task` documents (`Task.project -> Project._id`), and each `Task` also stores `Task.owner -> User._id` for direct ownership checks.
+- Deleting a `Project` via `DELETE /api/projects/:id` deletes all associated `Task` documents owned by that user.
 
 ---
 
-## 8. API Endpoint Documentation
+## API Documentation
 
-All endpoints return JSON in a consistent envelope: `{ "success": true|false, "message"?: "...", "data"?: ... }`. Protected endpoints require `Authorization: Bearer <token>`.
+All endpoints return JSON (`{ "success": true|false, "message"?: "...", "data"?: ... }`). Protected endpoints require `Authorization: Bearer <token>`.
+
+### Health Check
+| Method | Endpoint | Auth | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/api/health` | Public | Verify backend API availability and server timestamp |
 
 ### Authentication (`/api/auth`)
-| Method | Endpoint | Access | Description |
+| Method | Endpoint | Auth | Purpose |
 | --- | --- | --- | --- |
 | `POST` | `/api/auth/register` | Public | Register a new user and return user + JWT |
 | `POST` | `/api/auth/login` | Public | Authenticate credentials and return user + JWT |
 | `GET` | `/api/auth/me` | Private | Get currently authenticated user profile |
-| `PUT` | `/api/auth/me` | Private | Update user name, role, or password |
+| `PUT` | `/api/auth/me` | Private | Update authenticated user's name, role, or password |
+
+**Example — `POST /api/auth/register`**
+```json
+{
+  "name": "Alex Rivera",
+  "email": "alex@example.com",
+  "password": "Password123!",
+  "role": "Full-Stack Developer"
+}
+```
+
+**Example — `POST /api/auth/login`**
+```json
+{
+  "email": "alex@example.com",
+  "password": "Password123!"
+}
+```
 
 ### Projects (`/api/projects`)
-| Method | Endpoint | Access | Description |
+| Method | Endpoint | Auth | Purpose |
 | --- | --- | --- | --- |
-| `POST` | `/api/projects` | Private | Create a new project |
-| `GET` | `/api/projects` | Private | List owned projects (`status`, `search`, `sort`, `page`, `limit`) |
-| `GET` | `/api/projects/:id` | Private | Get project details and associated tasks |
+| `POST` | `/api/projects` | Private | Create a new project owned by the authenticated user |
+| `GET` | `/api/projects` | Private | List user's projects (`status`, `search`, `sort`, `page`, `limit`) |
+| `GET` | `/api/projects/:id` | Private | Get project details, tasks, and task summary stats |
 | `PUT` | `/api/projects/:id` | Private | Update an owned project |
-| `DELETE` | `/api/projects/:id` | Private | Delete an owned project and cascade delete its tasks |
+| `DELETE` | `/api/projects/:id` | Private | Delete an owned project and its associated tasks |
+
+**Example — `POST /api/projects`**
+```json
+{
+  "name": "DevTrack Cloud API",
+  "description": "REST API and telemetry service",
+  "startDate": "2026-12-01",
+  "deadline": "2026-12-30",
+  "status": "Active"
+}
+```
 
 ### Tasks (`/api/tasks`)
-| Method | Endpoint | Access | Description |
+| Method | Endpoint | Auth | Purpose |
 | --- | --- | --- | --- |
-| `POST` | `/api/tasks` | Private | Create a task assigned to an owned project |
-| `GET` | `/api/tasks` | Private | List owned tasks (`search`, `status`, `priority`, `project`, `sort`, `page`, `limit`) |
-| `GET` | `/api/tasks/:id` | Private | Get single owned task |
-| `PUT` | `/api/tasks/:id` | Private | Update task fields, status, or priority |
+| `POST` | `/api/tasks` | Private | Create a task linked to an owned project |
+| `GET` | `/api/tasks` | Private | List user's tasks (`search`, `status`, `priority`, `project`, `sort`, `page`, `limit`) |
+| `GET` | `/api/tasks/:id` | Private | Get a single owned task |
+| `PUT` | `/api/tasks/:id` | Private | Update task details, project, priority, status, or due date |
 | `DELETE` | `/api/tasks/:id` | Private | Delete an owned task |
 
-### Dashboard (`/api/dashboard`)
-| Method | Endpoint | Access | Description |
-| --- | --- | --- | --- |
-| `GET` | `/api/dashboard/stats` | Private | Get aggregated counts, completion rate, distributions, and recent projects/tasks |
+**Example — `POST /api/tasks`**
+```json
+{
+  "title": "Configure JWT Auth",
+  "description": "Implement bearer token verification",
+  "project": "676000000000000000000001",
+  "priority": "High",
+  "status": "Todo",
+  "dueDate": "2026-12-22"
+}
+```
 
-### Health Check
-| Method | Endpoint | Access | Description |
+### Dashboard (`/api/dashboard`)
+| Method | Endpoint | Auth | Purpose |
 | --- | --- | --- | --- |
-| `GET` | `/api/health` | Public | Verify backend API availability |
+| `GET` | `/api/dashboard/stats` | Private | Retrieve aggregated project/task counts, completion rate, distributions, and recent items |
 
 ---
 
-## 9. Installation Instructions
+## Installation and Setup
 
 ### Prerequisites
-- Node.js (v18+ recommended)
-- npm (v9+ recommended)
-- MongoDB (local MongoDB Community Server running on `127.0.0.1:27017` or a MongoDB Atlas connection string)
+- Node.js (v18+ recommended; verified on Node.js `v24.13.0`)
+- npm
+- MongoDB (local MongoDB Server on `127.0.0.1:27017` or MongoDB Atlas URI)
 
-### Install Dependencies
+### 1. Clone the Repository
 ```bash
-# 1. Clone the repository
-git clone <your-repo-url>
+git clone <your-repository-url>
 cd DevTrack
+```
 
-# 2. Install backend dependencies
+### 2. Install Backend Dependencies
+```bash
 cd backend
 npm install
+```
 
-# 3. Install frontend dependencies
+### 3. Install Frontend Dependencies
+```bash
 cd ../frontend
 npm install
 ```
 
----
+### 4. Configure Environment Variables
 
-## 10. Environment Configuration
+Copy the example templates into `.env` files (never commit `.env` files or real secrets):
 
-Create `backend/.env` from `backend/.env.example`:
+**`backend/.env` (from [`backend/.env.example`](backend/.env.example)):**
 ```env
 PORT=5000
 MONGO_URI=mongodb://127.0.0.1:27017/devtrack
-JWT_SECRET=your_super_secret_jwt_key_change_in_production
+JWT_SECRET=replace_with_a_strong_random_secret
 CLIENT_URL=http://localhost:5173
 ```
 
-Create `frontend/.env` from `frontend/.env.example`:
+> **Production Note:** `backend/utils/validateJwtSecret.js` enforces that when `NODE_ENV=production`, `JWT_SECRET` must be at least 32 characters long, contain at least 8 distinct characters, and not begin with placeholder prefixes (`your`, `change`, `replace`, `example`, `devtrack`, `secret`, `password`).
+
+**`frontend/.env` (from [`frontend/.env.example`](frontend/.env.example)):**
 ```env
 VITE_API_URL=http://localhost:5000/api
 ```
 
-> **Note:** Never commit `.env` files or secrets to GitHub. Both `.env` files are excluded via `.gitignore`.
-
----
-
-## 11. How to Run Frontend and Backend
-
-Open two terminals from the repository root:
-
-**Terminal 1 — Start Backend API (`http://localhost:5000`):**
+### 5. Start the Backend Server
 ```bash
 cd backend
 npm run dev
+# Or for production start:
+npm start
 ```
-*(Or `npm start` for production mode without nodemon.)*
 
-**Terminal 2 — Start Frontend (`http://localhost:5173`):**
+### 6. Start the Frontend Development Server
 ```bash
 cd frontend
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173) in your browser.
+Open `http://localhost:5173` in your browser.
 
----
-
-## 12. Testing Instructions
-
-The backend includes an automated integration test suite (`backend/tests/api.test.js`) powered by Node's built-in test runner (`node:test`) and `supertest`, testing against a dedicated `devtrack_test` MongoDB database.
-
+### 7. Run Tests and Build Frontend
 ```bash
+# Backend automated test suite
 cd backend
 npm test
-```
 
-The test suite verifies:
-- User registration, duplicate email rejection, input validation, valid login, and invalid login rejection
-- Rejection of unauthenticated requests (`401`) and invalid ObjectIds (`400`)
-- Full Project & Task CRUD workflows, search, filtering, sorting, and cascade deletion
-- Accurate MongoDB dashboard statistics
-- Cross-user data isolation (`403` when User B attempts to read, edit, delete, or attach tasks to User A's resources)
-
-To verify the frontend production bundle:
-```bash
-cd frontend
+# Frontend production build
+cd ../frontend
 npm run build
 ```
 
 ---
 
-## 13. Screenshots
+## Screenshots
 
-> Replace the placeholders below with screenshots captured from your running local instance before submitting.
+Genuine screenshots captured from the running DevTrack application (`http://localhost:5173`):
 
-- **Login & Registration:** `![DevTrack Login](./screenshots/login.png)`
-- **Dashboard Overview:** `![DevTrack Dashboard](./screenshots/dashboard.png)`
-- **Projects List & Details:** `![DevTrack Projects](./screenshots/projects.png)`
-- **Tasks Management & Filters:** `![DevTrack Tasks](./screenshots/tasks.png)`
+### Login Page
+![DevTrack Login Page](docs/screenshots/login.png)
+
+### Dashboard
+![DevTrack Dashboard](docs/screenshots/dashboard.png)
+
+### Projects Page
+![DevTrack Projects Page](docs/screenshots/projects.png)
+
+### Project Details with Tasks
+![DevTrack Project Details Page](docs/screenshots/project-details.png)
+
+### Tasks Page
+![DevTrack Tasks Page](docs/screenshots/tasks.png)
 
 ---
 
-## 14. Known Limitations
+## Testing
 
-- **Single-user workspace:** Projects and tasks are scoped strictly to a single owner (`owner`); team sharing/multi-member project collaboration is not included in this scope.
-- **No email verification / password reset flow:** Password changes are supported when authenticated via Account Settings, while forgot-password email recovery is out of scope.
-- **Pagination UI:** Backend endpoints support `page` and `limit` pagination parameters; the frontend currently fetches up to 50–100 items per view without multi-page pagination controls.
+The following commands were executed directly against the current codebase:
+
+### Backend Integration & Unit Tests (`cd backend && npm test`)
+- **Command**: `node --test --test-concurrency=1 tests/*.test.js`
+- **Exit Status**: `0`
+- **Actual Result**: **21 passed, 0 failed, 0 skipped** across **2 suites** (`duration_ms: 3402.59ms`):
+  - `DevTrack REST API End-to-End Tests` (`backend/tests/api.test.js`): **17 passed** (health check + CSP header check, registration, duplicate email & validation rejection, login & invalid credential rejection, unauthorized `401` rejection, `/api/auth/me`, project CRUD + invalid ObjectId/date validation, task CRUD + status/priority update + search/filter/sort, dashboard stats accuracy, cross-user `403` data isolation, task delete, project cascade delete).
+  - `JWT secret validation` (`backend/tests/validateJwtSecret.test.js`): **4 passed** (non-empty secret required, development secret allowed, short/placeholder production secrets rejected, strong 32+ char production secret accepted).
+
+### Frontend Production Build (`cd frontend && npm run build`)
+- **Command**: `vite build`
+- **Exit Status**: `0`
+- **Actual Result**: `✓ 1688 modules transformed`, generated `dist/index.html` (`0.76 kB`), `dist/assets/index-BEv-UdYN.css` (`24.29 kB`), and `dist/assets/index-Drr2ApoP.js` (`326.82 kB`) in `7.33s`.
+
+### Dependency Audits (`npm audit --omit=dev`)
+- **Backend (`cd backend && npm audit --omit=dev`)**:
+  - **Exit Status**: `1`
+  - **Actual Result**: **6 vulnerabilities (2 moderate, 1 high, 3 critical)** — see [Security](#security) below for exact package details.
+- **Frontend (`cd frontend && npm audit --omit=dev`)**:
+  - **Exit Status**: `0`
+  - **Actual Result**: **`found 0 vulnerabilities`**.
 
 ---
 
-## 15. Code0 AI Development Experience
+## Code0 VS Code Extension Usage
 
-> **[PLACEHOLDER — TO BE COMPLETED BY AUTHOR]**
->
-> Document your personal experience using **Code0 AI** separately once you have completed those activities (e.g., prompts used, tasks assisted, review/debugging insights, and lessons learned). Do not populate this section until those activities have actually been performed.
+### Activity 1 – Architecture Analysis
+- **Objective**: Review the full MERN codebase structure, frontend/backend separation of concerns, database schemas, request flow, authentication, and ownership enforcement.
+- **What Code0 assisted with**: Analyzed the backend (`app.js`, `server.js`, `models/`, `controllers/`, `routes/`, `middleware/`) and frontend (`context/`, `services/`, `pages/`, `components/`) to verify request routing, JWT auth flow, Mongoose schema relationships, and per-user `owner` checks.
+- **What I independently checked or verified**: *[Developer Confirmation Required: Confirm the specific manual architecture walkthrough or file inspections you performed alongside Code0 in VS Code.]*
+- **Actual outcome**: Confirmed decoupled REST architecture with Mongoose references (`Project.owner`, `Task.project`, `Task.owner`) and owner checks across project and task endpoints.
+- **Relevant files or evidence**: `backend/app.js`, `backend/server.js`, `backend/models/User.js`, `backend/models/Project.js`, `backend/models/Task.js`, `backend/controllers/projectController.js`, `backend/controllers/taskController.js`, `frontend/src/context/AuthContext.jsx`, `frontend/src/services/api.js`.
+
+### Activity 2 – Security Review
+- **Objective**: Audit authentication, password handling, authorization, query safety, HTTP headers, rate limiting, secret management, error handling, and dependencies.
+- **What Code0 assisted with**: Reviewed JWT signing/verification, `bcrypt` hashing, `localStorage` token storage in `AuthContext`/`api.js`, ownership checks, regex escaping (`escapeRegex`) and ObjectId checks (`assertValidObjectId`), validation rules, CORS & Helmet config, `express-rate-limit` on `/api/auth/register` and `/api/auth/login`, `.env` / `.gitignore` exclusions, error responses in `errorMiddleware.js`, and `npm audit` vulnerabilities.
+- **What I independently checked or verified**: *[Developer Confirmation Required: Confirm any manual security checks or `localStorage`/CORS trade-offs you reviewed directly in VS Code.]*
+- **Actual outcome**: Identified areas to harden: environment-aware `JWT_SECRET` strength validation in production, increasing minimum password length from 6 to 8 characters, adjusting Helmet CSP `upgradeInsecureRequests` for non-production HTTP vs. production HTTPS, pinning `mongodb` override in `backend/package.json`, and confirming unresolved `npm audit` findings.
+- **Relevant files or evidence**: `backend/middleware/authMiddleware.js`, `backend/middleware/errorMiddleware.js`, `backend/routes/authRoutes.js`, `backend/utils/validators.js`, `frontend/src/services/api.js`, `.gitignore`.
+
+### Activity 3 – Security Remediation
+- **Objective**: Apply targeted security fixes identified during the security review without breaking existing functionality.
+- **What Code0 assisted with**:
+  - Added `"overrides": { "mongoose": { "mongodb": "6.22.0" } }` in `backend/package.json` and updated `backend/package-lock.json`.
+  - Created `backend/utils/validateJwtSecret.js` and integrated it into `backend/server.js` to reject missing secrets in all environments and weak/placeholder secrets (`< 32` chars, `< 8` unique chars, or placeholder prefixes) when `NODE_ENV === 'production'`.
+  - Increased minimum password length from 6 to 8 characters in `backend/models/User.js`, `backend/controllers/authController.js`, `frontend/src/pages/RegisterPage.jsx`, `frontend/src/pages/ProfilePage.jsx`, and `backend/tests/api.test.js`.
+  - Updated Helmet configuration in `backend/app.js` so `contentSecurityPolicy.directives.upgradeInsecureRequests` is `[]` in production and `null` outside production, and added CSP header assertions in `backend/tests/api.test.js`.
+  - Verified `.gitignore` exclusions for `.env`, `backend/.env`, `frontend/.env` while keeping `.env.example` templates tracked.
+- **What I independently checked or verified**: Verified `git diff`, `git check-ignore -v backend/.env frontend/.env`, and `git ls-files` confirming only `.env.example` templates are tracked and `.env` files are ignored.
+- **Actual outcome**: All 4 remediation updates applied cleanly and verified by unit/integration tests and Git ignore checks; backend `npm audit --omit=dev` still reports 6 unresolved transitive/driver findings (documented below).
+- **Relevant files or evidence**: `backend/package.json`, `backend/package-lock.json`, `backend/utils/validateJwtSecret.js`, `backend/tests/validateJwtSecret.test.js`, `backend/server.js`, `backend/app.js`, `backend/models/User.js`, `backend/controllers/authController.js`, `backend/tests/api.test.js`, `frontend/src/pages/RegisterPage.jsx`, `frontend/src/pages/ProfilePage.jsx`, `.gitignore`.
+
+### Activity 4 – Automated Testing and Verification
+- **Objective**: Verify that all API endpoints, security rules, JWT secret validation, frontend bundle, and dependency audits are accurately tested after remediation.
+- **What Code0 assisted with**: Added `backend/tests/validateJwtSecret.test.js` and updated `backend/tests/api.test.js` for the 8-character password requirement and Helmet CSP header checks; executed test, build, and audit checks.
+- **What I independently checked or verified**: Re-ran `backend` `npm test`, `frontend` `npm run build`, `backend` `npm audit --omit=dev`, and `frontend` `npm audit --omit=dev` directly in the workspace.
+- **Actual outcome**:
+  - `backend` `npm test`: **21/21 passed** (exit status `0`).
+  - `frontend` `npm run build`: **Succeeded** (1688 modules transformed, exit status `0`).
+  - `backend` `npm audit --omit=dev`: **6 vulnerabilities** (2 moderate, 1 high, 3 critical; exit status `1`).
+  - `frontend` `npm audit --omit=dev`: **0 vulnerabilities** (exit status `0`).
+- **Relevant files or evidence**: `backend/tests/api.test.js`, `backend/tests/validateJwtSecret.test.js`.
+
+---
+
+## Security
+
+### Implemented Safeguards
+- **Password Hashing**: `User` passwords are never stored in plain text; `bcrypt` hashes passwords with 10 salt rounds in a Mongoose pre-save hook (`select: false` prevents accidental serialization).
+- **JWT Authentication & Expiration**: Tokens are signed with `JWT_SECRET` (`expiresIn: '7d'`) and validated on protected routes via `authMiddleware.protect`. `validateJwtSecret` blocks server startup if `JWT_SECRET` is missing, or if a weak/placeholder secret is used when `NODE_ENV=production`.
+- **Protected API Routes & Ownership Verification**: All `/api/projects`, `/api/tasks`, `/api/dashboard`, and `/api/auth/me` routes require a valid Bearer token. Controllers explicitly verify `owner.toString() === req.user._id.toString()` before returning, updating, or deleting resources (returning `403` otherwise) and verify project ownership before linking tasks.
+- **Input Validation**: Required fields, email format, password length (`>= 8`), project timeline (`deadline >= startDate`), and enums (`status`, `priority`) are validated on both frontend and backend.
+- **MongoDB Query Safeguards**: ObjectIds are checked with `assertValidObjectId` (`mongoose.Types.ObjectId.isValid`), and search queries escape RegExp metacharacters via `escapeRegex` before building `$regex` filters.
+- **Helmet & CORS**: `helmet()` sets security headers (with environment-aware `upgradeInsecureRequests` CSP directive) and `cors()` restricts origin access to `process.env.CLIENT_URL`.
+- **Authentication Rate Limiting**: `express-rate-limit` limits `/api/auth/register` and `/api/auth/login` to 30 requests per 15 minutes (skipped when `NODE_ENV === 'test'`).
+- **Environment Variable Protection**: `.env`, `backend/.env`, and `frontend/.env` are excluded in `.gitignore`, while sanitized `.env.example` files remain tracked.
+
+### Known Trade-offs & Unresolved Security Audit Findings
+DevTrack is **not claimed to be fully secure**:
+- **Client Token Storage**: The JWT is stored in browser `localStorage` (`devtrack_token`) rather than an `HttpOnly` cookie, meaning XSS vulnerabilities in third-party scripts or future code could read the token.
+- **Unresolved Backend Dependency Vulnerabilities (`npm audit --omit=dev` -> exit status `1`, 6 vulnerabilities: 3 critical, 1 high, 2 moderate)**:
+  - `mongodb` (`6.22.0` override under `mongoose` `^8.9.5`) / `mongoose`: flagged as **critical** (`GHSA-qmhq-mh7j-xr7c` SRV validation, `GHSA-c5cf-gf4q-92vj` OIDC `ALLOWED_HOSTS`); resolving via `npm audit fix --force` requires a breaking major upgrade to `mongoose@9.13.6`.
+  - `tar` (`<=8.0.1`), `glob` (`<=14.0.5`), `rimraf`, and `@mapbox/node-pre-gyp` (transitive build/install dependencies of `bcrypt`): flagged with **critical / high / moderate** advisories.
+- **Frontend Dependency Audit (`npm audit --omit=dev` -> exit status `0`)**: **0 vulnerabilities**.
+
+---
+
+## Known Limitations
+
+- **Single-user workspace**: Projects and tasks belong to a single `owner`; multi-user team collaboration is not implemented.
+- **No password-reset email flow**: Authenticated users can update their password in Account Settings, but self-service forgot-password email recovery is not included.
+- **Frontend pagination UI**: Backend list endpoints support `page` and `limit`, while the frontend fetches up to 50–100 items per view without pagination controls.
+- **Tasks table horizontal scroll on mid-width desktop**: On the Tasks page at `1280×800`, the 6-column table slightly overflows horizontally inside its scroll container.

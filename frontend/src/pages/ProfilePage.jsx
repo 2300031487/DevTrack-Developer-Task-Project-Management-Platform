@@ -52,8 +52,8 @@ export default function ProfilePage() {
       toast.error('Please enter your current password');
       return;
     }
-    if (passwordForm.newPassword.length < 6) {
-      toast.error('New password must be at least 6 characters');
+    if (passwordForm.newPassword.length < 8) {
+      toast.error('New password must be at least 8 characters');
       return;
     }
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
@@ -169,7 +169,7 @@ export default function ProfilePage() {
             <Input
               label="New password"
               type="password"
-              placeholder="Minimum 6 characters"
+              placeholder="Minimum 8 characters"
               value={passwordForm.newPassword}
               onChange={(e) => setPasswordForm((p) => ({ ...p, newPassword: e.target.value }))}
               required

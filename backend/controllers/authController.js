@@ -20,8 +20,8 @@ const registerUser = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'A valid email address is required');
   }
 
-  if (!password || typeof password !== 'string' || password.length < 6) {
-    throw new ApiError(400, 'Password is required and must be at least 6 characters');
+  if (!password || typeof password !== 'string' || password.length < 8) {
+    throw new ApiError(400, 'Password is required and must be at least 8 characters');
   }
 
   const normalizedEmail = email.trim().toLowerCase();
@@ -134,8 +134,8 @@ const updateMe = asyncHandler(async (req, res) => {
     if (!isMatch) {
       throw new ApiError(401, 'Current password is incorrect');
     }
-    if (typeof newPassword !== 'string' || newPassword.length < 6) {
-      throw new ApiError(400, 'New password must be at least 6 characters');
+    if (typeof newPassword !== 'string' || newPassword.length < 8) {
+      throw new ApiError(400, 'New password must be at least 8 characters');
     }
     user.password = newPassword;
   }

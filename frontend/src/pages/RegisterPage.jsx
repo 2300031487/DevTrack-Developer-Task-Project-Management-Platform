@@ -31,8 +31,8 @@ export default function RegisterPage() {
     if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
       nextErrors.email = 'Please enter a valid email address';
     }
-    if (!form.password || form.password.length < 6) {
-      nextErrors.password = 'Password must be at least 6 characters';
+    if (!form.password || form.password.length < 8) {
+      nextErrors.password = 'Password must be at least 8 characters';
     }
     if (form.password !== form.confirmPassword) {
       nextErrors.confirmPassword = 'Passwords do not match';
@@ -125,7 +125,7 @@ export default function RegisterPage() {
               name="password"
               type="password"
               autoComplete="new-password"
-              placeholder="Minimum 6 characters"
+              placeholder="Minimum 8 characters"
               value={form.password}
               onChange={handleChange}
               error={errors.password}
