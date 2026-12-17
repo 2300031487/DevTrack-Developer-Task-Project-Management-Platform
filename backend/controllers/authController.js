@@ -132,7 +132,7 @@ const updateMe = asyncHandler(async (req, res) => {
     }
     const isMatch = await user.comparePassword(currentPassword);
     if (!isMatch) {
-      throw new ApiError(401, 'Current password is incorrect');
+      throw new ApiError(400, 'Current password is incorrect');
     }
     if (typeof newPassword !== 'string' || newPassword.length < 8) {
       throw new ApiError(400, 'New password must be at least 8 characters');

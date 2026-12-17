@@ -378,14 +378,19 @@ The following commands were executed directly against the current codebase:
 ### Backend Integration & Unit Tests (`cd backend && npm test`)
 - **Command**: `node --test --test-concurrency=1 tests/*.test.js`
 - **Exit Status**: `0`
-- **Actual Result**: **21 passed, 0 failed, 0 skipped** across **2 suites** (`duration_ms: 3402.59ms`):
+- **Actual Result**: **28 passed, 0 failed, 0 skipped** across **6 suites**:
   - `DevTrack REST API End-to-End Tests` (`backend/tests/api.test.js`): **17 passed** (health check + CSP header check, registration, duplicate email & validation rejection, login & invalid credential rejection, unauthorized `401` rejection, `/api/auth/me`, project CRUD + invalid ObjectId/date validation, task CRUD + status/priority update + search/filter/sort, dashboard stats accuracy, cross-user `403` data isolation, task delete, project cascade delete).
+  - `DevTrack Bug Fix Regression Tests` (`backend/tests/regressions.test.js`): **7 passed** across 3 suites covering Bug 1 (password-change session preservation), Bug 2 (UTC vs `America/New_York` overdue consistency), and Bug 3 (strict calendar/leap-year date validation).
   - `JWT secret validation` (`backend/tests/validateJwtSecret.test.js`): **4 passed** (non-empty secret required, development secret allowed, short/placeholder production secrets rejected, strong 32+ char production secret accepted).
+
+### Frontend Regression Tests (`cd frontend && node --test tests/regressions.test.js`)
+- **Exit Status**: `0`
+- **Actual Result**: **2 passed, 0 failed, 0 skipped** (Axios `shouldClearSessionOnError` behavior for `400` vs `401` and `formatDate` / `isTaskOverdue` consistency across `UTC` and `America/New_York`).
 
 ### Frontend Production Build (`cd frontend && npm run build`)
 - **Command**: `vite build`
 - **Exit Status**: `0`
-- **Actual Result**: `✓ 1688 modules transformed`, generated `dist/index.html` (`0.76 kB`), `dist/assets/index-BEv-UdYN.css` (`24.29 kB`), and `dist/assets/index-Drr2ApoP.js` (`326.82 kB`) in `7.33s`.
+- **Actual Result**: `✓ 1688 modules transformed`, generated `dist/index.html`, `dist/assets/index-*.css`, and `dist/assets/index-*.js`.
 
 ### Dependency Audits (`npm audit --omit=dev`)
 - **Backend (`cd backend && npm audit --omit=dev`)**:
@@ -394,6 +399,23 @@ The following commands were executed directly against the current codebase:
 - **Frontend (`cd frontend && npm audit --omit=dev`)**:
   - **Exit Status**: `0`
   - **Actual Result**: **`found 0 vulnerabilities`**.
+
+### Bug Investigation and Remediation
+
+CodeZero Bug Hunter and PR Reviewer identified three reproducible edge cases. Each root cause was investigated in the existing codebase, fixed with minimal targeted changes, and covered by regression tests:
+
+1. **Incorrect Current Password Causing Unintended Logout**:
+   - **Root Cause**: `updateMe` in `backend/controllers/authController.js` returned HTTP `401` when `currentPassword` did not match, and the Axios response interceptor in `frontend/src/services/api.js` treated every `401` outside `/auth/login` and `/auth/register` as an expired session, clearing `localStorage` and logging the user out.
+   - **Fix**: Updated `updateMe` to return HTTP `400` (`Current password is incorrect`) while leaving JWT failures at `401`, and extracted `shouldClearSessionOnError` in `frontend/src/services/api.js` as defense in depth.
+2. **Timezone-Dependent Task Overdue Calculations**:
+   - **Root Cause**: Date-only strings (`YYYY-MM-DD`) were stored as UTC midnight while `dashboardController.js` (`setHours(0,0,0,0)`) and `frontend/src/utils/formatters.js` (`isTaskOverdue`, `formatDate`) used local timezone midnight/formatting, causing tasks due today to appear overdue and dates to shift in western timezones.
+   - **Fix**: Standardized date-only comparisons on UTC calendar dates (`YYYY-MM-DD`) via `getUtcStartOfDay` / `isTaskOverdue` in `backend/utils/validators.js`, updated `dashboardController.js` to use `getUtcStartOfDay()`, and updated `formatDate` (`timeZone: 'UTC'`) and `isTaskOverdue` in `frontend/src/utils/formatters.js`.
+3. **Invalid Calendar Dates Accepted via JavaScript Date Rollover**:
+   - **Root Cause**: `parseValidDate` in `backend/utils/validators.js` relied on `new Date(value)`, allowing impossible calendar dates such as `2026-02-30`, `2026-04-31`, and non-leap `2025-02-29` to roll over silently into March or May.
+   - **Fix**: Updated `parseValidDate` to enforce `YYYY-MM-DD` / ISO-8601 format and verify UTC year/month/day round-trip equality (`Date.UTC`) so invalid months, invalid days, and non-leap `Feb 29` values are rejected with HTTP `400`.
+4. **Verification & Remaining Risks**:
+   - **Verification Commands**: `cd backend && npm test` (28/28 passed, exit `0`), `cd frontend && node --test tests/regressions.test.js` (2/2 passed, exit `0`), `cd frontend && npm run build` (exit `0`), `cd backend && npm audit --omit=dev` (6 vulnerabilities, exit `1`), `cd frontend && npm audit --omit=dev` (0 vulnerabilities, exit `0`).
+   - **Remaining Limitations / Risks**: Date-only fields assume UTC calendar-day semantics rather than per-user local timezones; direct Mongoose model writes outside controllers are not independently guarded against JS `Date` rollover; `localStorage` JWT storage and the 6 backend `npm audit` dependency findings remain unresolved.
 
 ---
 

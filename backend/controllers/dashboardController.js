@@ -2,6 +2,7 @@ const Project = require('../models/Project');
 const Task = require('../models/Task');
 const asyncHandler = require('../utils/asyncHandler');
 const { getTaskStatsByProjectIds } = require('./projectController');
+const { getUtcStartOfDay } = require('../utils/validators');
 
 /**
  * @desc    Get dashboard statistics and recent activity from MongoDB
@@ -10,8 +11,7 @@ const { getTaskStatsByProjectIds } = require('./projectController');
  */
 const getDashboardStats = asyncHandler(async (req, res) => {
   const ownerId = req.user._id;
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
+  const startOfToday = getUtcStartOfDay();
 
   const [
     totalProjects,

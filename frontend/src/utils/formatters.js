@@ -1,5 +1,6 @@
 /**
- * Formats an ISO date string into a readable short date (e.g. Dec 16, 2026).
+ * Formats an ISO date string into a readable short date in UTC (e.g. Dec 17, 2026)
+ * so date-only UTC midnight values do not shift across timezones.
  */
 export const formatDate = (dateValue) => {
   if (!dateValue) return '—';
@@ -9,6 +10,7 @@ export const formatDate = (dateValue) => {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
+    timeZone: 'UTC',
   });
 };
 
@@ -23,14 +25,17 @@ export const toInputDate = (dateValue) => {
 };
 
 /**
- * Checks whether a task is overdue (due date before today and not Completed).
+ * Checks whether a task is overdue by comparing UTC calendar dates (YYYY-MM-DD)
+ * so tasks due today never appear overdue in western timezones.
  */
-export const isTaskOverdue = (dueDate, status) => {
+export const isTaskOverdue = (dueDate, status, referenceDate = new Date()) => {
   if (!dueDate || status === 'Completed') return false;
   const due = new Date(dueDate);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return due < today;
+  const today = new Date(referenceDate);
+  if (Number.isNaN(due.getTime()) || Number.isNaN(today.getTime())) return false;
+  const dueUtcKey = due.toISOString().slice(0, 10);
+  const todayUtcKey = today.toISOString().slice(0, 10);
+  return dueUtcKey < todayUtcKey;
 };
 
 /**
