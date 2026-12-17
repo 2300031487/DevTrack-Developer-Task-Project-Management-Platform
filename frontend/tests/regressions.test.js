@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { shouldClearSessionOnError } from '../src/services/api.js';
-import { formatDate, isTaskOverdue } from '../src/utils/formatters.js';
+import { formatDate, getErrorMessage, isTaskOverdue, toInputDate } from '../src/utils/formatters.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -55,6 +55,22 @@ describe('Frontend Bug Fix Regression Tests', () => {
       }),
       true
     );
+
+    assert.equal(
+      shouldClearSessionOnError({
+        response: { status: 403, data: { message: 'Access denied' } },
+        config: { url: '/projects' },
+      }),
+      false
+    );
+
+    assert.equal(
+      shouldClearSessionOnError({
+        message: 'Network Error',
+        config: { url: '/tasks' },
+      }),
+      false
+    );
   });
 
   it('Bug 2: frontend isTaskOverdue and formatDate are consistent across UTC and America/New_York', () => {
@@ -89,5 +105,20 @@ describe('Frontend Bug Fix Regression Tests', () => {
     assert.equal(formatDate('2026-12-17T00:00:00.000Z'), 'Dec 17, 2026');
     assert.equal(isTaskOverdue('2026-12-17T00:00:00.000Z', 'Todo', ref), false);
     assert.equal(isTaskOverdue('2026-12-16T00:00:00.000Z', 'Todo', ref), true);
+  });
+
+  it('formats API errors and date-only values deterministically', () => {
+    assert.equal(
+      getErrorMessage(
+        { response: { data: { message: 'Project reference is required' } } },
+        'Fallback'
+      ),
+      'Project reference is required'
+    );
+    assert.equal(getErrorMessage({ message: 'Network Error' }, 'Fallback'), 'Network Error');
+    assert.equal(getErrorMessage({}, 'Fallback'), 'Fallback');
+
+    assert.equal(toInputDate('2026-12-17T00:00:00.000Z'), '2026-12-17');
+    assert.equal(toInputDate('not-a-date'), '');
   });
 });
